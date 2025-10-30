@@ -2,8 +2,11 @@ package com.example.animetest
 
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +22,7 @@ class WeatherActivity : AppCompatActivity() {
     private lateinit var refreshButton: Button
     private lateinit var weatherTextView: TextView
     private lateinit var backButton: Button
+    private lateinit var rootLayout: LinearLayout
 
     private val cities = mapOf(
         "Москва, Россия" to Pair(55.7558, 37.6173),
@@ -47,6 +51,7 @@ class WeatherActivity : AppCompatActivity() {
         refreshButton = findViewById(R.id.refreshButton)
         weatherTextView = findViewById(R.id.weatherTextView)
         backButton = findViewById(R.id.backButton)
+        rootLayout = findViewById(R.id.rootLayout)
     }
 
     private fun setupSpinner() {
@@ -97,6 +102,9 @@ class WeatherActivity : AppCompatActivity() {
         val current = weatherData.current
         val daily = weatherData.daily
 
+        // Обновляем фон в зависимости от температуры
+        updateBackground(current.temperature_2m)
+
         val currentWeatherText = """
             🌤️ Погода в $cityName СЕГОДНЯ:
             
@@ -129,6 +137,36 @@ class WeatherActivity : AppCompatActivity() {
         }
 
         weatherTextView.text = currentWeatherText + weeklyForecast
+    }
+
+    private fun updateBackground(temperature: Double) {
+        val color = when {
+            temperature >= 30 -> Color.parseColor("#FF6B35") // Горячо - оранжево-красный
+            temperature >= 25 -> Color.parseColor("#FFA726") // Тепло - оранжевый
+            temperature >= 20 -> Color.parseColor("#FFD54F") // Умеренно - желтый
+            temperature >= 15 -> Color.parseColor("#AED581") // Прохладно - светло-зеленый
+            temperature >= 10 -> Color.parseColor("#4FC3F7") // Холодно - голубой
+            temperature >= 5 -> Color.parseColor("#29B6F6")  // Довольно холодно - синий
+            temperature >= 0 -> Color.parseColor("#0288D1")  // Морозно - темно-синий
+            else -> Color.parseColor("#01579B")              // Очень холодно - очень темный синий
+        }
+
+        // Создаем градиент
+        val gradientDrawable = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(color, adjustColorBrightness(color, 0.8f))
+        )
+        gradientDrawable.cornerRadius = 0f
+
+        rootLayout.background = gradientDrawable
+    }
+
+    private fun adjustColorBrightness(color: Int, factor: Float): Int {
+        val a = Color.alpha(color)
+        val r = (Color.red(color) * factor).toInt().coerceIn(0, 255)
+        val g = (Color.green(color) * factor).toInt().coerceIn(0, 255)
+        val b = (Color.blue(color) * factor).toInt().coerceIn(0, 255)
+        return Color.argb(a, r, g, b)
     }
 
     private fun showErrorResult(e: Exception, cityName: String) {
