@@ -1,3 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AnimeTest</string>
+    <string name="app_name">Anime Weather</string>
+    <string name="main_menu">Главное меню</string>
+    <string name="anime_list">Список аниме</string>
+    <string name="weather">Погода</string>
+    <string name="back">Назад</string>
+    <string name="weather_forecast">Прогноз погоды</string>
+    <string name="select_city">Выберите город</string>
+    <string name="refresh">Обновить</string>
+    <string name="loading_weather">Загрузка погоды для %s</string>
+    <string name="weather_today">Погода в %s СЕГОДНЯ</string>
+    <string name="temperature">Температура</string>
+    <string name="cloudiness">Облачность</string>
+    <string name="weather_condition">Погода</string>
+    <string name="weekly_forecast">ПРОГНОЗ НА НЕДЕЛЮ</string>
+    <string name="feels_like">Ощущается как</string>
+    <string name="humidity">Влажность</string>
+    <string name="wind_speed">Скорость ветра</string>
+    <string name="pressure">Давление</string>
+    <string name="sunrise">Восход</string>
+    <string name="sunset">Закат</string>
+    <string name="error_no_internet">Нет интернет-соединения</string>
+    <string name="error_timeout">Таймаут соединения</string>
+    <string name="error_connection">Ошибка подключения</string>
+    <string name="weather_details">Детали погоды</string>
 </resources>

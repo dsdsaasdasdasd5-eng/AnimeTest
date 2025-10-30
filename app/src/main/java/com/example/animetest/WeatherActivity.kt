@@ -1,14 +1,15 @@
 package com.example.animetest
 
+import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import androidx.appcompat.widget.Toolbar
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -18,11 +19,11 @@ import java.util.*
 
 class WeatherActivity : AppCompatActivity() {
 
+    private lateinit var toolbar: Toolbar
     private lateinit var countrySpinner: Spinner
     private lateinit var refreshButton: Button
-    private lateinit var weatherTextView: TextView
-    private lateinit var backButton: Button
-    private lateinit var rootLayout: LinearLayout
+    private lateinit var weatherRecyclerView: RecyclerView
+    private lateinit var currentWeatherTextView: TextView
 
     private val cities = mapOf(
         "Москва, Россия" to Pair(55.7558, 37.6173),
@@ -37,21 +38,36 @@ class WeatherActivity : AppCompatActivity() {
         "Дубай, ОАЭ" to Pair(25.2769, 55.2962)
     )
 
+    private lateinit var weatherAdapter: WeatherAdapter
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_weather)
 
         initViews()
+        setupToolbar()
         setupSpinner()
+        setupRecyclerView()
         setupButtons()
     }
 
     private fun initViews() {
+        toolbar = findViewById(R.id.toolbar)
         countrySpinner = findViewById(R.id.countrySpinner)
         refreshButton = findViewById(R.id.refreshButton)
-        weatherTextView = findViewById(R.id.weatherTextView)
-        backButton = findViewById(R.id.backButton)
-        rootLayout = findViewById(R.id.rootLayout)
+        weatherRecyclerView = findViewById(R.id.weatherRecyclerView)
+        currentWeatherTextView = findViewById(R.id.currentWeatherTextView)
+    }
+
+    private fun setupToolbar() {
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
+        supportActionBar?.title = getString(R.string.weather_forecast)
+
+        toolbar.setNavigationOnClickListener {
+            finish()
+        }
     }
 
     private fun setupSpinner() {
@@ -59,6 +75,18 @@ class WeatherActivity : AppCompatActivity() {
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, cityNames)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         countrySpinner.adapter = adapter
+    }
+
+    private fun setupRecyclerView() {
+        weatherAdapter = WeatherAdapter(emptyList()) { weatherData ->
+            // Обработчик клика - открываем детальную активность
+            val intent = Intent(this, WeatherDetailActivity::class.java)
+            intent.putExtra("WEATHER_DATA", weatherData)
+            startActivity(intent)
+        }
+
+        weatherRecyclerView.layoutManager = LinearLayoutManager(this)
+        weatherRecyclerView.adapter = weatherAdapter
     }
 
     private fun setupButtons() {
@@ -70,20 +98,18 @@ class WeatherActivity : AppCompatActivity() {
                 fetchWeather(coordinates.first, coordinates.second, selectedCity)
             }
         }
-
-        backButton.setOnClickListener {
-            finish()
-        }
     }
 
     private fun fetchWeather(latitude: Double, longitude: Double, cityName: String) {
-        weatherTextView.text = "🔄 Загрузка погоды для $cityName..."
+        currentWeatherTextView.text = getString(R.string.loading_weather, cityName)
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val weatherData = RetrofitClient.openMeteoApi.getWeather(
                     latitude = latitude,
-                    longitude = longitude
+                    longitude = longitude,
+                    current = "temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,surface_pressure",
+                    daily = "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset"
                 )
 
                 withContext(Dispatchers.Main) {
@@ -102,104 +128,71 @@ class WeatherActivity : AppCompatActivity() {
         val current = weatherData.current
         val daily = weatherData.daily
 
-        // Обновляем фон в зависимости от температуры
-        updateBackground(current.temperature_2m)
-
+        // Обновляем текущую погоду
         val currentWeatherText = """
-            🌤️ Погода в $cityName СЕГОДНЯ:
+            ${getString(R.string.weather_today, cityName)}
             
-            🌡️ Температура: ${current.temperature_2m}°C
-            ☁️ Облачность: ${current.cloud_cover}%
-            🌈 Погода: ${getWeatherDescription(current.weather_code)}
+            ${getString(R.string.temperature)}: ${current.temperature_2m}°C
+            ${getString(R.string.weather_condition)}: ${getWeatherDescription(current.weather_code)}
+            ${getString(R.string.humidity)}: ${current.relative_humidity_2m}%
         """.trimIndent()
 
-        // Прогноз на неделю
-        val weeklyForecast = buildString {
-            append("\n\n📅 ПРОГНОЗ НА НЕДЕЛЮ:\n")
-            append("=" * 30)
+        currentWeatherTextView.text = currentWeatherText
 
-            for (i in daily.time.indices) {
-                val date = formatDate(daily.time[i])
-                val dayName = getDayName(i)
-                val maxTemp = daily.temperature_2m_max[i]
-                val minTemp = daily.temperature_2m_min[i]
-                val weatherCode = daily.weather_code[i]
-                val weatherDesc = getWeatherDescription(weatherCode)
+        // Создаем список данных для RecyclerView
+        val weatherList = mutableListOf<WeatherData>()
 
-                append("\n\n$dayName, $date")
-                append("\n🌡️  ${minTemp}°C - ${maxTemp}°C")
-                append("\n🌈 $weatherDesc")
-
-                if (i < daily.time.size - 1) {
-                    append("\n" + "-" * 25)
-                }
-            }
+        for (i in daily.time.indices) {
+            val weatherItem = WeatherData(
+                cityName = cityName,
+                date = formatDate(daily.time[i]),
+                dayName = getDayName(i),
+                temperature = daily.temperature_2m_max[i],
+                minTemperature = daily.temperature_2m_min[i],
+                maxTemperature = daily.temperature_2m_max[i],
+                weatherCode = daily.weather_code[i],
+                humidity = current.relative_humidity_2m,
+                windSpeed = current.wind_speed_10m,
+                pressure = current.surface_pressure.toInt(),
+                sunrise = if (i < daily.sunrise.size) daily.sunrise[i] else null,
+                sunset = if (i < daily.sunset.size) daily.sunset[i] else null
+            )
+            weatherList.add(weatherItem)
         }
 
-        weatherTextView.text = currentWeatherText + weeklyForecast
-    }
-
-    private fun updateBackground(temperature: Double) {
-        val color = when {
-            temperature >= 30 -> Color.parseColor("#FF6B35") // Горячо - оранжево-красный
-            temperature >= 25 -> Color.parseColor("#FFA726") // Тепло - оранжевый
-            temperature >= 20 -> Color.parseColor("#FFD54F") // Умеренно - желтый
-            temperature >= 15 -> Color.parseColor("#AED581") // Прохладно - светло-зеленый
-            temperature >= 10 -> Color.parseColor("#4FC3F7") // Холодно - голубой
-            temperature >= 5 -> Color.parseColor("#29B6F6")  // Довольно холодно - синий
-            temperature >= 0 -> Color.parseColor("#0288D1")  // Морозно - темно-синий
-            else -> Color.parseColor("#01579B")              // Очень холодно - очень темный синий
+        weatherAdapter = WeatherAdapter(weatherList) { weatherData ->
+            val intent = Intent(this, WeatherDetailActivity::class.java)
+            intent.putExtra("WEATHER_DATA", weatherData)
+            startActivity(intent)
         }
-
-        // Создаем градиент
-        val gradientDrawable = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(color, adjustColorBrightness(color, 0.8f))
-        )
-        gradientDrawable.cornerRadius = 0f
-
-        rootLayout.background = gradientDrawable
-    }
-
-    private fun adjustColorBrightness(color: Int, factor: Float): Int {
-        val a = Color.alpha(color)
-        val r = (Color.red(color) * factor).toInt().coerceIn(0, 255)
-        val g = (Color.green(color) * factor).toInt().coerceIn(0, 255)
-        val b = (Color.blue(color) * factor).toInt().coerceIn(0, 255)
-        return Color.argb(a, r, g, b)
+        weatherRecyclerView.adapter = weatherAdapter
     }
 
     private fun showErrorResult(e: Exception, cityName: String) {
         val errorMessage = when {
             e.message?.contains("Unable to resolve host") == true ->
-                "❌ Нет интернет-соединения"
+                getString(R.string.error_no_internet)
             e.message?.contains("timeout") == true ->
-                "⏰ Таймаут соединения"
+                getString(R.string.error_timeout)
             else ->
-                "❌ Ошибка подключения"
+                getString(R.string.error_connection)
         }
 
-        val weatherText = """
-            $errorMessage
-            
-            Не удалось получить данные для $cityName
-        """.trimIndent()
-
-        weatherTextView.text = weatherText
+        currentWeatherTextView.text = "$errorMessage\n\nНе удалось получить данные для $cityName"
     }
 
     private fun getWeatherDescription(weatherCode: Int): String {
         return when (weatherCode) {
-            0 -> "☀️ Ясно"
-            in 1..2 -> "⛅ Малооблачно"
-            in 3..4 -> "☁️ Облачно"
-            in 45..48 -> "🌫️ Туман"
-            in 51..57 -> "🌧️ Морось"
-            in 61..67 -> "🌧️ Дождь"
-            in 71..77 -> "❄️ Снег"
-            in 80..82 -> "🌦️ Ливень"
-            in 85..86 -> "❄️ Снегопад"
-            in 95..99 -> "⛈️ Гроза"
+            0 -> "Ясно"
+            in 1..2 -> "Малооблачно"
+            in 3..4 -> "Облачно"
+            in 45..48 -> "Туман"
+            in 51..57 -> "Морось"
+            in 61..67 -> "Дождь"
+            in 71..77 -> "Снег"
+            in 80..82 -> "Ливень"
+            in 85..86 -> "Снегопад"
+            in 95..99 -> "Гроза"
             else -> "Неизвестно"
         }
     }
@@ -220,21 +213,14 @@ class WeatherActivity : AppCompatActivity() {
         calendar.add(Calendar.DAY_OF_YEAR, dayIndex)
 
         return when (calendar.get(Calendar.DAY_OF_WEEK)) {
-            Calendar.MONDAY -> "Пн"
-            Calendar.TUESDAY -> "Вт"
-            Calendar.WEDNESDAY -> "Ср"
-            Calendar.THURSDAY -> "Чт"
-            Calendar.FRIDAY -> "Пт"
-            Calendar.SATURDAY -> "Сб"
-            Calendar.SUNDAY -> "Вс"
+            Calendar.MONDAY -> "Понедельник"
+            Calendar.TUESDAY -> "Вторник"
+            Calendar.WEDNESDAY -> "Среда"
+            Calendar.THURSDAY -> "Четверг"
+            Calendar.FRIDAY -> "Пятница"
+            Calendar.SATURDAY -> "Суббота"
+            Calendar.SUNDAY -> "Воскресенье"
             else -> "День"
         }
-    }
-
-    // Вспомогательная функция для повторения строк
-    private operator fun String.times(n: Int): String {
-        return StringBuilder().apply {
-            repeat(n) { append(this@times) }
-        }.toString()
     }
 }

@@ -7,4 +7,19 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Weather colors -->
+    <color name="color_hot">#FFFF6B35</color>
+    <color name="color_warm">#FFFFA726</color>
+    <color name="color_mild">#FFFFD54F</color>
+    <color name="color_cool">#FFAED581</color>
+    <color name="color_cold">#FF4FC3F7</color>
+    <color name="color_freezing">#FF0288D1</color>
+    <color name="color_very_cold">#FF01579B</color>
+
+    <color name="background_light">#F8F9FA</color>
+    <color name="text_dark">#333333</color>
+    <color name="card_background">#FFFFFF</color>
+    <color name="primary_color">#2196F3</color>
+    <color name="accent_color">#FF9800</color>
 </resources>
