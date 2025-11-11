@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/weatherFragment"
+        android:icon="@drawable/ic_cloudy"
+        android:title="@string/weather" />
+    <item
+        android:id="@+id/calculatorFragment"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:title="@string/calculator" />
+    <item
+        android:id="@+id/animeListFragment"
+        android:icon="@drawable/ic_partly_cloudy"
+        android:title="@string/anime_list" />
+    <item
+        android:id="@+id/profileFragment"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:title="@string/profile" />
+</menu>
+
+

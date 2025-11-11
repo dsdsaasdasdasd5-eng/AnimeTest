@@ -24,4 +24,24 @@
     <string name="error_timeout">Таймаут соединения</string>
     <string name="error_connection">Ошибка подключения</string>
     <string name="weather_details">Детали погоды</string>
+
+    <!-- Bottom nav and general -->
+    <string name="calculator">Калькулятор</string>
+    <string name="auth">Авторизация</string>
+    <string name="register">Регистрация</string>
+    <string name="email">Email</string>
+    <string name="password">Пароль</string>
+    <string name="login">Войти</string>
+    <string name="go_to_register">Перейти к регистрации</string>
+    <string name="go_to_auth">Перейти к авторизации</string>
+    <string name="confirm_password">Подтвердите пароль</string>
+
+    <!-- Calculator -->
+    <string name="enter_expression">Введите выражение</string>
+    <string name="result_template">Результат: %1$s</string>
+
+    <!-- Profile -->
+    <string name="profile">Профиль</string>
+    <string name="logout">Выйти</string>
+    <string name="not_authorized">Не авторизован</string>
 </resources>

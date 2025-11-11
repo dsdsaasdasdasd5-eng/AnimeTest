@@ -16,24 +16,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AnimeTest">
         <activity
-            android:name=".calculator.presentation.ui.CalculatorActivity"
-            android:exported="false" />
-        <activity
-            android:name=".WeatherActivity"
-            android:exported="false"
-            android:theme="@style/Theme.AnimeTest.NoActionBar" />
-        <activity
             android:name=".WeatherDetailActivity"
             android:exported="false"
-            android:parentActivityName=".WeatherActivity"
             android:theme="@style/Theme.AnimeTest.NoActionBar" />
         <activity
-            android:name=".AnimeListActivity"
-            android:exported="false"
-            android:theme="@style/Theme.AnimeTest.NoActionBar" />
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+            android:name=".RootActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AnimeTest.NoActionBar"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
