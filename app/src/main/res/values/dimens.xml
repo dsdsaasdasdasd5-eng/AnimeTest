@@ -15,4 +15,5 @@
     <dimen name="card_elevation">4dp</dimen>
     <dimen name="weather_icon_size">48dp</dimen>
     <dimen name="temperature_text_size">18sp</dimen>
+    <dimen name="bottom_nav_icon_size">24dp</dimen>
 </resources>
